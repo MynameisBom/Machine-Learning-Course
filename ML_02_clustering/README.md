@@ -1,13 +1,13 @@
 # ML-02-Clustering
 
-**ECG Clustering** คือโปรเจกต์ภาษา Python ที่ใช้อัลกอริทึม **K-Means** จัดกลุ่มสัญญาณคลื่นไฟฟ้าหัวใจ (ECG) ตามพฤติกรรมของรูปคลื่น ครอบคลุมตั้งแต่การโหลดข้อมูล กรองสัญญาณ สกัดคุณลักษณะ (Feature Extraction) จัดกลุ่ม ประเมินผล ไปจนถึงการปรับจูนพารามิเตอร์ ผลลัพธ์จะถูกบันทึกเป็นไฟล์ `.csv` และแสดงผลผ่านกราฟต่าง ๆ โดย**ไม่นำป้ายกำกับคลาส (Class Labels) มาใช้สอนโมเดล** แต่ใช้สำหรับประเมินผลลัพธ์เท่านั้น
+**ECG Clustering** คือโปรเจกต์ภาษา Python ที่ใช้อัลกอริทึม **K-Means** จัดกลุ่มข้อมูลคลื่นไฟฟ้าหัวใจ (ECG) ตามพฤติกรรมของลักษณะคลื่น ครอบคลุมตั้งแต่การโหลดข้อมูล เตรียมข้อมูล จัดกลุ่ม ประเมินผล ไปจนถึงการปรับจูนพารามิเตอร์ ผลลัพธ์จะถูกบันทึกเป็นไฟล์ `.csv` และแสดงผลผ่านกราฟต่าง ๆ โดย**ไม่นำป้ายกำกับคลาส (Class Labels) มาใช้สอนโมเดล** แต่ใช้สำหรับประเมินผลลัพธ์เท่านั้น
 
 ## ขั้นตอนการทำงาน (Workflow)
 
 ```mermaid
 flowchart TD
-    A["ชุดข้อมูล ECG จาก Kaggle"] --> B["load_data.py<br/>อ่าน CSV, ลบค่าว่าง NaN, สุ่มแบบสมดุล<br/>results/ecg_raw.csv"]
-    B --> C["preprocess.py<br/>ตัวกรองความถี่ต่ำ Butterworth<br/>สกัด 17 คุณลักษณะต่อจังหวะหัวใจ<br/>results/ecg_features.csv"]
+    A["ชุดข้อมูล ECG จาก Kaggle"] --> B["load_data.py<br/>อ่าน CSV, ตัดคอลัมน์ RECORD, สุ่มแบบสมดุล<br/>results/ecg_raw.csv"]
+    B --> C["preprocess.py<br/>เติมค่าว่างด้วยค่ามัธยฐาน<br/>ชุดสัญญาณดิบ: กรอง Butterworth และสกัดฟีเจอร์<br/>results/ecg_features.csv"]
     C --> D["k_mean.py<br/>StandardScaler, Elbow + Silhouette<br/>K-Means, PCA 2D<br/>results/cluster_result.csv"]
     D --> E["evaluation.py<br/>Silhouette, Davies-Bouldin, Calinski-Harabasz<br/>ARI, NMI, Purity<br/>results/evaluation.csv"]
     D --> F["tune_kmean.py<br/>จูน scaler, k, n_init, init, max_iter, algorithm<br/>results/tuning_scaler_k.csv และ tuning_params.csv"]
@@ -16,23 +16,43 @@ flowchart TD
     G --> H["สรุปผลการจัดกลุ่มและพฤติกรรมคลื่น"]
 ```
 
-## ชุดข้อมูลและการตั้งค่าการทดลอง (Dataset and Experiment Setup)
+## กลุ่มตัวอย่างและการทดลอง
 
-| หัวข้อ | รายละเอียด |
+### กลุ่มตัวอย่าง (Sample)
+
+ใช้ไฟล์ `ECGCvdata.csv` จาก [ECG of Cardiac Ailments (Kaggle)](https://www.kaggle.com/datasets/akki2703/ecg-of-cardiac-ailments-dataset) ซึ่งหนึ่งแถวคือหนึ่งบันทึก ECG และมีคุณลักษณะที่สกัดไว้แล้ว 54 ตัว
+
+| รายการ | รายละเอียด |
 | --- | --- |
-| ชุดข้อมูลที่ 1 | [ECG Heartbeat Categorization (Kaggle)](https://www.kaggle.com/datasets/shayanfazeli/heartbeat): `mitbih_train.csv`, `ptbdb_normal.csv`, `ptbdb_abnormal.csv` |
-| ชุดข้อมูลที่ 2 | [ECG of Cardiac Ailments (Kaggle)](https://www.kaggle.com/datasets/akki2703/ecg-of-cardiac-ailments-dataset) |
-| ตัวอย่างข้อมูล | สุ่มแบบสมดุล สูงสุด 300 จังหวะต่อคลาส (`--n-per-class`) |
-| ความยาวสัญญาณ | MIT-BIH / PTB-DB: 187 จุดต่อจังหวะ, 125 Hz |
-| คลาส (MIT-BIH) | N ปกติ · S supraventricular · V ventricular · F fusion · Q ไม่ทราบชนิด |
-| คลาส (PTB-DB) | Normal · Abnormal (กล้ามเนื้อหัวใจตายเฉียบพลัน) |
-| การกรองสัญญาณ | Butterworth low-pass 40 Hz (zero-phase) |
-| คุณลักษณะ | 17 ตัว: std, min, max, range, skewness, kurtosis, line length, zero crossing, ตำแหน่งยอด R + log และสัดส่วนกำลังงานใน 4 ย่านความถี่ (0.5-5, 5-15, 15-30, 30-40 Hz ด้วย Welch PSD) |
-| การปรับสเกล | StandardScaler (mean 0, std 1) |
-| อัลกอริทึม | K-Means, n_init=10, random_state=42 |
-| โมเดล | k = จำนวนคลาส และ k = 2 (ปกติ vs ผิดปกติ) |
-| การเลือก k | Elbow (inertia) + Silhouette, k = 2-10 |
-| การแสดงผล | PCA ลดเหลือ 2 มิติ |
+| จำนวนตัวอย่าง | 1,200 บันทึก (ไม่มีแถวซ้ำ) |
+| จำนวนคุณลักษณะ | 54 ตัว (จาก 56 คอลัมน์ ตัด `RECORD` และ `ECG_signal` ออก) |
+| กลุ่มของคุณลักษณะ | ระยะเวลาของช่วงคลื่น (Pseg, PQseg, QRSseg, QTseg ฯลฯ), ระยะห่างระหว่างจุดคลื่น (PQdis, QTdis ฯลฯ), มุมของคลื่น (PQRang, QRSang ฯลฯ), ความแปรปรวนของอัตราการเต้น (RRmean, SDRR, RMSSD, NN50, pNN50), พื้นที่/เส้นรอบรูป QRS และความชัน (slope) |
+| ป้ายกำกับ (ใช้ประเมินผลเท่านั้น) | คอลัมน์ `ECG_signal` |
+| ค่าที่หายไป | 6,364 ช่อง (ราว 9.8% ของข้อมูลทั้งหมด) อยู่ใน 9 คอลัมน์ และกระทบ 1,004 จาก 1,200 แถว จึงไม่ตัดแถวทิ้ง แต่เติมด้วยค่ามัธยฐานของแต่ละคอลัมน์ |
+
+| คลาส | ความหมาย | จำนวน | สัดส่วน |
+| --- | --- | ---: | ---: |
+| NSR | จังหวะไซนัสปกติ (Normal Sinus Rhythm) | 300 | 25% |
+| ARR | หัวใจเต้นผิดจังหวะ (Arrhythmia) | 300 | 25% |
+| AFF | หัวใจห้องบนสั่นพลิ้ว (Atrial Fibrillation/Flutter) | 300 | 25% |
+| CHF | หัวใจล้มเหลวเรื้อรัง (Congestive Heart Failure) | 300 | 25% |
+
+> **ข้อควรระวัง:** คอลัมน์ `RECORD` เรียงตามคลาส (1-300 = ARR, 301-600 = AFF, 601-900 = CHF, 901-1200 = NSR) หากนำมาใช้จะรั่วไหลป้ายกำกับเข้าโมเดล จึงตัดออกก่อนจัดกลุ่ม
+
+### การทดลอง (Experiment)
+
+| ขั้นตอน | การตั้งค่า |
+| --- | --- |
+| เตรียมข้อมูล | ตัดคอลัมน์ `RECORD`, เติมค่าว่างด้วยค่ามัธยฐาน, ปรับสเกลด้วย StandardScaler (ค่าเฉลี่ย 0, ส่วนเบี่ยงเบนมาตรฐาน 1) |
+| เลือกจำนวนกลุ่ม | Elbow (inertia) และ Silhouette ที่ k = 2-10 |
+| อัลกอริทึม | K-Means, `n_init=10`, `random_state=42` |
+| การทดลองที่ 1 | k = 4 เทียบกับ 4 คลาส (NSR, ARR, AFF, CHF) |
+| การทดลองที่ 2 | k = 2 เทียบกับ ปกติ (NSR) vs ผิดปกติ (ARR, AFF, CHF) |
+| การทดลองที่ 3 | ปรับจูนพารามิเตอร์ K-Means (ตารางด้านล่าง) |
+| ตัวชี้วัด | ภายใน (ไม่ใช้ป้ายกำกับ): Silhouette, Davies-Bouldin, Calinski-Harabasz · ภายนอก (เทียบป้ายกำกับ): ARI, NMI, Purity |
+| การแสดงผล | PCA ลดเหลือ 2 มิติ (PC1 อธิบาย 48.6% และ PC2 อธิบาย 22.0% รวม 70.5%) |
+
+> โค้ดรองรับชุดข้อมูลสัญญาณดิบ (MIT-BIH, PTB-DB จาก [Kaggle heartbeat](https://www.kaggle.com/datasets/shayanfazeli/heartbeat)) ด้วย ซึ่งจะกรองสัญญาณ Butterworth 40 Hz และสกัดฟีเจอร์ 17 ตัวก่อนจัดกลุ่ม ผลในเอกสารนี้ใช้ `ECGCvdata.csv`
 
 ## Project Structure
 
@@ -41,7 +61,7 @@ clustering/
 ├── k_cluster_run.py      # ไฟล์หลักสำหรับรันทั้งโปรเจกต์ตั้งแต่ต้นจนจบ
 ├── config.py             # รวมค่าคงที่และตั้งค่ากลาง (seed, ตัวกรอง, ย่านความถี่)
 ├── load_data.py          # ขั้นตอนที่ 1: โหลด csv จาก Kaggle -> results/ecg_raw.csv
-├── preprocess.py         # ขั้นตอนที่ 2: กรองสัญญาณ + สกัดฟีเจอร์ -> results/ecg_features.csv
+├── preprocess.py         # ขั้นตอนที่ 2: เติมค่าว่าง (หรือกรองสัญญาณ + สกัดฟีเจอร์) -> results/ecg_features.csv
 ├── k_mean.py             # ขั้นตอนที่ 3: หาค่า k + รัน K-Means + PCA -> results/cluster_result.csv
 ├── evaluation.py         # ขั้นตอนที่ 4: คำนวณตัวชี้วัดผลลัพธ์ -> results/evaluation.csv
 ├── tune_kmean.py         # ขั้นตอนที่ 5: ปรับจูนพารามิเตอร์ K-Means -> results/tuning_*.csv
@@ -54,8 +74,6 @@ clustering/
 
 ### ประสิทธิภาพการจัดกลุ่ม (Clustering Performance)
 
-### ประสิทธิภาพการจัดกลุ่ม (Clustering Performance)
-
 | โมเดล | เทียบกับ | Silhouette | Davies-Bouldin | ARI | NMI | Purity |
 |---|---|---:|---:|---:|---:|---:|
 | K-Means, k = 4 | NSR, ARR, AFF, CHF | 0.356 | 1.160 | **0.199** | **0.383** | 0.556 |
@@ -63,12 +81,17 @@ clustering/
 
 **สรุป:** K-Means แยกคลาสได้เพียงบางส่วน (ARI = 0.199 ที่ k = 4) ค่า Purity 0.750 ของ k = 2 ไม่ได้บ่งชี้ว่าแยกได้ดี เพราะกลุ่มผิดปกติมีสัดส่วน 75% อยู่แล้ว (ทำนายทุกตัวเป็น "ผิดปกติ" ก็ได้ 0.750) และ ARI ที่ 0.040 ใกล้เคียงการสุ่ม
 
-| | |
-|---|---|
-| [PCA] | [Composition] |
-| **PCA: ป้ายจริง vs กลุ่มจาก K-Means** | **สัดส่วนคลาสในแต่ละกลุ่ม (k = 4)** |
+![PCA](figures/3_cluster_pca.png)
 
-**พฤติกรรมของแต่ละกลุ่ม (k = 4):** กลุ่ม 2 มี ARR ล้วน 186 ตัว (62% ของ ARR) และกลุ่ม 3 มี NSR ล้วน 146 ตัว (49% ของ NSR) ส่วนกลุ่ม 0 และ 1 เป็นกลุ่มผสมที่มี AFF กับ CHF ปนกัน และกลุ่ม 0 มี NSR อีก 154 ตัวรวมอยู่ด้วย แปลว่า AFF กับ CHF มีคุณลักษณะคล้ายกันจน K-Means แยกไม่ออก
+![Composition](figures/4_cluster_composition.png)
+
+![Feature profile](figures/5_cluster_feature_profile.png)
+
+**พฤติกรรมของแต่ละกลุ่ม (k = 4):** กลุ่ม 2 มี ARR ล้วน 186 ตัว (62% ของ ARR) และกลุ่ม 3 มี NSR ล้วน 146 ตัว (49% ของ NSR) สองกลุ่มนี้บริสุทธิ์ 100% ส่วนกลุ่ม 0 และ 1 เป็นกลุ่มผสมที่มี AFF กับ CHF ปนกัน และกลุ่ม 0 มี NSR อีก 154 ตัวรวมอยู่ด้วย แปลว่า AFF กับ CHF มีลักษณะคุณลักษณะคล้ายกันจน K-Means แยกไม่ออก
+
+![Elbow](figures/2_elbow_silhouette.png)
+
+ค่า Silhouette สูงสุดที่ k = 3 (0.412) และกราฟ Elbow ไม่มีจุดหักศอกชัดเจน จำนวนกลุ่มที่เหมาะจึงไม่ตรงกับจำนวนคลาสจริงพอดี
 
 ---
 
@@ -85,7 +108,11 @@ clustering/
 
 **ข้อสรุป:** ตั้งค่า `n_init` ≥ 10 และ `init = k-means++` ได้ผลเสถียรที่สุด ส่วนการเปลี่ยน scaler และ k มีผลต่อการจัดกลุ่มมากกว่าพารามิเตอร์อื่น แต่ค่า Silhouette ที่สูงขึ้นไม่ได้แปลว่ากลุ่มตรงกับคลาสจริงมากขึ้น
 
-[Tuning]
+![Tuning scaler and k](figures/6_tuning_scaler_k.png)
+
+![Tuning n_init, init, max_iter, algorithm](figures/7_tuning_params.png)
+
+---
 
 ## Tech Stack
 
@@ -116,24 +143,24 @@ py -3.10 -m venv .venv
 
 ### 3. Dataset
 
-ดาวน์โหลดชุดข้อมูลจาก Kaggle ([heartbeat](https://www.kaggle.com/datasets/shayanfazeli/heartbeat), [ecg-of-cardiac-ailments](https://www.kaggle.com/datasets/akki2703/ecg-of-cardiac-ailments-dataset)) แล้ววางไฟล์ csv ไว้ในโฟลเดอร์ `ECG-Dataset/`
+ดาวน์โหลดชุดข้อมูลจาก [Kaggle](https://www.kaggle.com/datasets/akki2703/ecg-of-cardiac-ailments-dataset) แล้ววางไฟล์ `ECGCvdata.csv` ไว้ในโฟลเดอร์ `ECG-Dataset/`
 
 ### 4. Run
 
 ```powershell
-# ชุดข้อมูล MIT-BIH (5 คลาส)
+# ชุดข้อมูลหลัก: ECG of Cardiac Ailments (4 คลาส)
+.\.venv\Scripts\python.exe k_cluster_run.py --dataset ecgcv --path ECG-Dataset/ECGCvdata.csv
+# (ทางเลือก) สัญญาณดิบ MIT-BIH 5 คลาส
 .\.venv\Scripts\python.exe k_cluster_run.py --dataset mitbih --path ECG-Dataset/mitbih_train.csv
-# ชุดข้อมูล PTB-DB (ปกติ vs ผิดปกติ)
+# (ทางเลือก) สัญญาณดิบ PTB-DB ปกติ vs ผิดปกติ
 .\.venv\Scripts\python.exe k_cluster_run.py --dataset ptbdb --path ECG-Dataset/ptbdb_normal.csv ECG-Dataset/ptbdb_abnormal.csv
-# ชุดข้อมูล Cardiac ailments (ระบุ --fs ให้ตรงกับความถี่สุ่มสัญญาณของชุดข้อมูลนั้น)
-.\.venv\Scripts\python.exe k_cluster_run.py --dataset cardiac --path ECG-Dataset/<file>.csv --fs 250
 # ทดสอบรันแบบเร็วโดยไม่ต้องดาวน์โหลดข้อมูลจริง
 .\.venv\Scripts\python.exe k_cluster_run.py --dataset synthetic
 ```
 
 ## Summary
 
-TBD: อธิบายว่าจังหวะการเต้นของหัวใจชนิดใดแยกเป็นกลุ่มได้ชัดเจน ชนิดใดยังปะปนกับจังหวะปกติ และข้อจำกัดของวิธีนี้
+K-Means จัดกลุ่ม ECG จากคุณลักษณะ 54 ตัวได้ 2 กลุ่มที่ชัดเจน คือกลุ่มที่มี ARR ล้วน (62% ของ ARR) และกลุ่มที่มี NSR ล้วน (49% ของ NSR) ส่วน AFF กับ CHF ปะปนกันและปนกับ NSR บางส่วน ภาพรวม ARI เท่ากับ 0.199 และ NMI เท่ากับ 0.383 ที่ k = 4 การแยก "ปกติ vs ผิดปกติ" ที่ k = 2 ทำได้ไม่ดีนัก (ARI = 0.040) ข้อจำกัดคือค่าที่หายไปราว 9.8% ถูกเติมด้วยค่ามัธยฐาน, K-Means สมมติกลุ่มทรงกลม และผลเป็นการเทียบกับป้ายกำกับของชุดข้อมูลเท่านั้น ไม่ใช่การวินิจฉัยทางการแพทย์
 
 ## References
 
