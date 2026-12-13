@@ -17,21 +17,16 @@ flowchart TD
 ```
 ## Project Structure
 
-```text
-clustering/
-├── k_cluster_run.py      # ไฟล์หลักสำหรับรันทั้งโปรเจกต์ตั้งแต่ต้นจนจบ
-├── config.py             # รวมค่าคงที่และตั้งค่ากลาง (seed, ตัวกรอง, ย่านความถี่)
-├── load_data.py          # ขั้นตอนที่ 1: โหลด csv จาก Kaggle -> บันทึกเป็น results/ecg_raw.csv
-├── preprocess.py         # ขั้นตอนที่ 2: กรองสัญญาณ + สกัดฟีเจอร์ -> results/ecg_features.csv
-├── k_mean.py             # ขั้นตอนที่ 3: หาค่า k + รัน K-Means + PCA -> results/cluster_result.csv
-├── evaluation.py         # ขั้นตอนที่ 4: คำนวณตัวชี้วัดผลลัพธ์ -> results/evaluation.csv
-├── tune_kmean.py         # ขั้นตอนที่ 5: ปรับจูนพารามิเตอร์ของ K-Means -> results/tuning_*.csv
-├── plot_result.py        # ขั้นตอนที่ 6: อ่านไฟล์ csv แล้ววาดกราฟ -> figures/*.png
-├── requirements.txt      # รายชื่อไลบรารี Python ที่ต้องติดตั้ง
-├── ECG-Dataset/          # โฟลเดอร์เก็บไฟล์ข้อมูลดิบจาก Kaggle (ไม่ได้อัปโหลดขึ้น Git)
-├── results/              # โฟลเดอร์เก็บไฟล์ผลลัพธ์ .csv ทั้งหมด
-└── figures/              # โฟลเดอร์เก็บไฟล์กราฟ .png ทั้งหมด
-```
+flowchart TD
+    A["ชุดข้อมูล ECG จาก Kaggle"] --> B["load_data.py<br/>อ่าน CSV, ลบค่าว่าง NaN, สุ่มแบบสมดุล<br/>results/ecg_raw.csv"]
+    B --> C["preprocess.py<br/>ตัวกรองความถี่ต่ำ Butterworth<br/>สกัด 17 คุณลักษณะต่อจังหวะหัวใจ<br/>results/ecg_features.csv"]
+    C --> D["k_mean.py<br/>ปรับสเกล StandardScaler, หาค่า k ด้วย Elbow + Silhouette k = 2-10<br/>จัดกลุ่ม K-Means, ลดมิติด้วย PCA เหลือ 2D<br/>results/cluster_result.csv"]
+    D --> E["evaluation.py<br/>คำนวณ Silhouette, Davies-Bouldin, Calinski-Harabasz<br/>ARI, NMI, Purity<br/>results/evaluation.csv"]
+    D --> F["tune_kmean.py<br/>จูนค่า scaler, k, n_init, init, max_iter, algorithm<br/>results/tuning_*.csv"]
+    E --> G["plot_result.py<br/>สร้างกราฟ figures/*.png"]
+    F --> G
+    G --> H["สรุปผลการจัดกลุ่มและพฤติกรรมคลื่น"]
+    
 ### 1. Set Up 
 
 '''powershell
