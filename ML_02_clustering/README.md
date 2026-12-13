@@ -54,19 +54,21 @@ clustering/
 
 ### ประสิทธิภาพการจัดกลุ่ม (Clustering Performance)
 
-> เติมตัวเลขจาก `results/evaluation.csv` หลังรันกับข้อมูลจริง
+### ประสิทธิภาพการจัดกลุ่ม (Clustering Performance)
 
 | โมเดล | เทียบกับ | Silhouette | Davies-Bouldin | ARI | NMI | Purity |
 |---|---|---:|---:|---:|---:|---:|
-| K-Means, k = 5 (MIT-BIH) | คลาส N, S, V, F, Q | TBD | TBD | TBD | TBD | TBD |
-| K-Means, k = 2 | ปกติ vs ผิดปกติ | TBD | TBD | TBD | TBD | TBD |
+| K-Means, k = 4 | NSR, ARR, AFF, CHF | 0.356 | 1.160 | **0.199** | **0.383** | 0.556 |
+| K-Means, k = 2 | ปกติ vs ผิดปกติ | 0.355 | 1.161 | 0.040 | 0.227 | 0.750 |
 
-**สรุป:** TBD
+**สรุป:** K-Means แยกคลาสได้เพียงบางส่วน (ARI = 0.199 ที่ k = 4) ค่า Purity 0.750 ของ k = 2 ไม่ได้บ่งชี้ว่าแยกได้ดี เพราะกลุ่มผิดปกติมีสัดส่วน 75% อยู่แล้ว (ทำนายทุกตัวเป็น "ผิดปกติ" ก็ได้ 0.750) และ ARI ที่ 0.040 ใกล้เคียงการสุ่ม
 
 | | |
 |---|---|
-| ![PCA](figures/3_cluster_pca.png) | ![Waveforms](figures/5_cluster_waveforms.png) |
-| **PCA: ป้ายจริง vs กลุ่มจาก K-Means** | **รูปคลื่นเฉลี่ยของแต่ละกลุ่ม** |
+| ![PCA](figures/3_cluster_pca.png) | ![Composition](figures/4_cluster_composition.png) |
+| **PCA: ป้ายจริง vs กลุ่มจาก K-Means** | **สัดส่วนคลาสในแต่ละกลุ่ม (k = 4)** |
+
+**พฤติกรรมของแต่ละกลุ่ม (k = 4):** กลุ่ม 2 มี ARR ล้วน 186 ตัว (62% ของ ARR) และกลุ่ม 3 มี NSR ล้วน 146 ตัว (49% ของ NSR) ส่วนกลุ่ม 0 และ 1 เป็นกลุ่มผสมที่มี AFF กับ CHF ปนกัน และกลุ่ม 0 มี NSR อีก 154 ตัวรวมอยู่ด้วย แปลว่า AFF กับ CHF มีคุณลักษณะคล้ายกันจน K-Means แยกไม่ออก
 
 ---
 
@@ -74,18 +76,16 @@ clustering/
 
 | พารามิเตอร์ | ค่าที่ทดสอบ | ผลต่อการจัดกลุ่ม |
 |---|---|---|
-| `scaler` | standard, minmax, robust | TBD |
-| `n_clusters` | 2, 3, 4, 5, 6 | TBD |
-| `n_init` | 1, 10, 20 | TBD |
-| `init` | k-means++, random | TBD |
-| `max_iter` | 10, 100, 300 | TBD |
-| `algorithm` | lloyd, elkan | TBD |
+| `scaler` | standard, minmax, robust | Silhouette ต่างกันมาก (k = 2: standard 0.355, minmax 0.438, robust 0.605) แต่ robust ที่ k = 2 มี ARI ต่อ 4 คลาสเพียง 0.067 จึงไม่สัมพันธ์กับป้ายกำกับ |
+| `n_clusters` | 2, 3, 4, 5, 6 | ARI ต่อ 4 คลาสสูงสุดที่ k = 5-6 (standard: 0.347 และ 0.342) สูงกว่า k = 4 (0.199) |
+| `n_init` | 1, 10, 20 | n_init = 1 อาจได้ inertia สูงกว่า (25,857 เทียบกับ 25,065) ค่ามากขึ้นให้ผลเสถียรกว่า |
+| `init` | k-means++, random | k-means++ ได้ inertia เท่ากันทุกครั้ง (25,065) ส่วน random ผันแปรตามการสุ่ม |
+| `max_iter` | 10, 100, 300 | 100 รอบเพียงพอ (ใช้จริงไม่เกิน 24 รอบ) 10 รอบบางครั้งหยุดก่อนลู่เข้า |
+| `algorithm` | lloyd, elkan | ให้ผลเท่ากัน |
 
-**ข้อสรุป:** TBD
+**ข้อสรุป:** ตั้งค่า `n_init` ≥ 10 และ `init = k-means++` ได้ผลเสถียรที่สุด ส่วนการเปลี่ยน scaler และ k มีผลต่อการจัดกลุ่มมากกว่าพารามิเตอร์อื่น แต่ค่า Silhouette ที่สูงขึ้นไม่ได้แปลว่ากลุ่มตรงกับคลาสจริงมากขึ้น
 
 ![Tuning](figures/6_tuning_scaler_k.png)
-
----
 
 ## Tech Stack
 
