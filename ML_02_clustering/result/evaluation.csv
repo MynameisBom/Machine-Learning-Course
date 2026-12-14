@@ -1,0 +1,4 @@
+Model,Compared with,Silhouette,Davies_Bouldin,Calinski_Harabasz,ARI,NMI,Purity
+"K-Means, k = 2",Normal vs abnormal,0.355,1.161,701.888,0.04,0.227,0.75
+"K-Means, k = 4",All classes,0.356,1.16,632.004,0.199,0.383,0.556
+"K-Means tuned (minmax, k = 6)",All classes,0.38,1.115,1023.241,0.415,0.599,0.744

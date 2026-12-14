@@ -1,0 +1,6 @@
+scaler,k,silhouette,davies_bouldin,ARI_all,NMI_all,purity_all,ARI_abnormal,selected
+standard,2,0.355,1.161,0.128,0.179,0.431,0.04,0
+robust,3,0.322,1.118,0.178,0.295,0.493,0.226,0
+standard,4,0.356,1.16,0.199,0.383,0.556,0.116,0
+standard,5,0.341,1.147,0.347,0.538,0.679,0.326,0
+minmax,6,0.38,1.115,0.415,0.599,0.744,0.254,1

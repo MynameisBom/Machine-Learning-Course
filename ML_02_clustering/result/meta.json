@@ -1,0 +1,15 @@
+{
+  "dataset": "ecgcv",
+  "kind": "features",
+  "fs": 0,
+  "n_missing": 6364,
+  "normal": "NSR",
+  "n_samples": 1200,
+  "length": 54,
+  "classes": {
+    "AFF": 300,
+    "ARR": 300,
+    "CHF": 300,
+    "NSR": 300
+  }
+}
