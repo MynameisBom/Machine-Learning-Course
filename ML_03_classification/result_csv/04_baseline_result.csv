@@ -1,0 +1,2 @@
+model,depth,n_leaves,train_acc,val_acc,val_macro_f1
+baseline,39,532,1.0,0.9197388632872504,0.7521185406395029
